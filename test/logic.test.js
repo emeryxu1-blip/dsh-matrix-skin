@@ -177,6 +177,16 @@ test('viewport rain preserves its original appearance while native surfaces are 
   assert.match(clientSource, /context\.clearRect\(rect\.left, rect\.top, rect\.width, rect\.height\)/);
 });
 
+test('the rain overlay preserves macOS title-bar drag regions without creating its own', () => {
+  const regionRules = cssRules.filter(({ declarations }) => '-webkit-app-region' in declarations);
+  // DSH applies no-drag to body > :not(#root). Only our full-window overlay
+  // should opt out. Native controls and other plugins keep their own regions.
+  assert.deepEqual(regionRules, [{
+    selectors: 'html[data-platform="darwin"] body.dsh-matrix-skin-active > #dsh-matrix-environment',
+    declarations: { '-webkit-app-region': 'initial' },
+  }]);
+});
+
 test('accessibility and print preferences pause rain while compact screens retain the original edge treatment', () => {
   for (const condition of ['prefers-reduced-motion: reduce', 'forced-colors: active', 'print']) {
     assert.match(mediaBlock(condition), /\.dsh-matrix-environment[^{}]*\{[^}]*display:\s*none/,

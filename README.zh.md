@@ -4,13 +4,13 @@
 
 > 让会话化作 Matrix 代码雨，也留出清楚阅读的空间。
 
-**DSH Matrix Skin** 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 桌面和 Web 界面带来由会话内容驱动的动态 Matrix 代码雨。**0.3.1** 恢复原有渲染器的动效、颜色与强度，让代码雨在聊天、输入、导航和设置中持续播放，并通过内容遮罩保留清楚的文字与控件。
+**DSH Matrix Skin** 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 桌面和 Web 界面带来由会话内容驱动的动态 Matrix 代码雨。**0.3.2** 修复了 macOS 桌面版窗口无法拖动的问题。按住标题栏的空白处并拖动鼠标，即可移动窗口。
 
 ![真实 DSH 界面中由会话内容驱动的动态 Matrix 代码雨](https://raw.githubusercontent.com/emeryxu1-blip/dsh-matrix-skin/v0.3.1/docs/images/matrix-rain.gif)
 
 **有 Matrix 氛围，也能认真写代码。** 独立社区插件 · MIT · 插件不含遥测
 
-[桌面安装](#安装并启用) · [截图与演示](#截图与演示) · [0.3.1 版本](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.1)
+[桌面安装](#安装并启用) · [截图与演示](#截图与演示) · [0.3.2 版本](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.2)
 
 ## 安装并启用
 
@@ -68,10 +68,10 @@ dsh web
 
 ## 环境要求
 
-- DeepSeek Harness Desktop `0.2.2-rc.3` 或对应版本的 Web 运行时
+- DeepSeek Harness Desktop `0.2.2-rc.3` 或对应版本的 Web 运行时。macOS 窗口拖动修复也已在桌面版 `0.2.2-rc.5` 上验证。
 - 官方桌面应用使用 `desktop` profile，浏览器版本使用 `web` profile
 
-`0.3.1` 继续支持桌面版 Session Controller、独立的导航状态、当前 CSS Modules 类名格式和原生消息气泡标记，同时保留旧版 `0.1.0-rc.6`、`0.1.1-rc.2`、`0.1.5-rc.1` 的 Web 合约兼容性。插件只借用当前会话，不额外保留会话或打开历史，也不会安装已废弃的 client runtime。
+Matrix Skin 支持桌面版 Session Controller、独立的导航状态、当前 CSS Modules 类名格式和原生消息气泡标记，同时保留旧版 `0.1.0-rc.6`、`0.1.1-rc.2`、`0.1.5-rc.1` 的 Web 合约兼容性。插件只借用当前会话，不额外保留会话或打开历史，也不会安装已废弃的 client runtime。
 
 ## 提供商与插件独立性
 
@@ -125,7 +125,7 @@ dsh --profile web --dump-config
 
 ## 更新或卸载
 
-Desktop 请使用 **Plugins** 管理此 bundle。更新 GitHub 版本时，在 **Add plugin** 中再次输入 GitHub 来源；卸载时使用 bundle 的卸载操作，按提示重启。下面的命令管理 Web 安装。
+要将桌面版的皮肤更新至 **0.3.2**，打开 **Plugins（插件）→ Add plugin（添加插件）**，输入 `github:emeryxu1-blip/dsh-matrix-skin#v0.3.2`。安装后若提示重启，请重启应用。若要卸载，请使用 **Plugins** 中的卸载操作。下面的命令适用于 Web 版。
 
 ```bash
 # 更新

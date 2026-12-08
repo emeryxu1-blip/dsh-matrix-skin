@@ -4,13 +4,13 @@ English | [中文](README.zh.md)
 
 > Session-powered Matrix code rain, with room to read.
 
-**DSH Matrix Skin** brings animated, session-powered Matrix code rain to the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop and Web UI. Version **0.3.1** restores the original rain renderer's motion, color, and intensity across conversations, typing, navigation, and settings, with content masks that keep text and controls clear.
+**DSH Matrix Skin** brings animated, session-powered Matrix code rain to the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop and Web UI. Version **0.3.2** fixes window dragging in the macOS Desktop app. Click and drag an empty part of the title bar to move the window.
 
 ![Animated session-powered Matrix code rain in the real DSH UI](https://raw.githubusercontent.com/emeryxu1-blip/dsh-matrix-skin/v0.3.1/docs/images/matrix-rain.gif)
 
 **The Matrix look, built for everyday coding.** Independent community plugin · MIT · No plugin telemetry
 
-[Install in Desktop](#install-and-enable) · [Screenshots and demo](#screenshots-and-demo) · [Version 0.3.1](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.1)
+[Install in Desktop](#install-and-enable) · [Screenshots and demo](#screenshots-and-demo) · [Version 0.3.2](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.2)
 
 ## Install and enable
 
@@ -68,10 +68,10 @@ These are genuine DeepSeek Harness `0.2.2-rc.3` Web UI captures on macOS, using 
 
 ## Requirements
 
-- DeepSeek Harness Desktop `0.2.2-rc.3` or the matching Web runtime
+- DeepSeek Harness Desktop `0.2.2-rc.3` or the matching Web runtime. The macOS window-drag fix was also verified on Desktop `0.2.2-rc.5`.
 - The `desktop` profile for the official app, or `web` for browser use
 
-Version `0.3.1` retains support for the Desktop Session Controller and its separate navigation store, the current CSS-module class format, and native message-bubble markers. The legacy `0.1.0-rc.6`, `0.1.1-rc.2`, and `0.1.5-rc.1` Web contracts remain supported. It borrows the selected session without retaining it or opening history, and never installs an obsolete client runtime.
+Matrix Skin supports the Desktop Session Controller and its separate navigation store, the current CSS-module class format, and native message-bubble markers. The legacy `0.1.0-rc.6`, `0.1.1-rc.2`, and `0.1.5-rc.1` Web contracts remain supported. It borrows the selected session without retaining it or opening history, and never installs an obsolete client runtime.
 
 ## Provider and plugin independence
 
@@ -125,7 +125,7 @@ Delete the `matrix-skin` override above, restart `dsh web`, and hard-refresh. Th
 
 ## Update or uninstall
 
-In Desktop, manage the bundle through **Plugins**. Use **Add plugin** with its GitHub source again when installing a new GitHub revision; use the bundle's uninstall action to remove it. Restart if requested. The commands below manage the Web installation.
+To update Desktop to **0.3.2**, open **Plugins → Add plugin** and enter `github:emeryxu1-blip/dsh-matrix-skin#v0.3.2`. Install the bundle and restart if prompted. To remove it, use the uninstall action in **Plugins**. The commands below manage the Web installation.
 
 ```bash
 # Update
