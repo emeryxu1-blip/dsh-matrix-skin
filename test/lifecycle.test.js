@@ -620,7 +620,7 @@ test('packaged skin supports Desktop 0.2.2 navigation and CSS modules without ch
   };
   const context = new Proxy(owner.ctx, {
     get(target, property) {
-      assert.ok(property === 'sessions' || property === 'get' || property === 'effect', `unexpected service: ${String(property)}`);
+      assert.ok(['sessions', 'get', 'effect', 'inject'].includes(property), `unexpected service: ${String(property)}`);
       return target[property];
     },
     set() { assert.fail('a skin must not change provider services'); },
@@ -666,7 +666,7 @@ test('packaged skin supports Desktop 0.2.2 navigation and CSS modules without ch
   };
   try {
     runInThisContext(readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'));
-    assert.deepEqual(packaged.inject, ['sessions']);
+    assert.deepEqual(packaged.inject, []);
     packaged.apply(context);
     for (const [id, callback] of [...dom.frames]) {
       dom.frames.delete(id);
@@ -1035,7 +1035,7 @@ test('a late empty initial window preserves a reply already rendered for this se
   }
 });
 
-test('failed navigation subscription rolls back the entire mount and roster', () => {
+test('failed navigation subscription rolls back the roster but keeps the skin alive', () => {
   const dom = installFakeDom();
   const sessions = sessionsFixture('a', 'initial');
   const owner = effectContext(sessions.service);
@@ -1044,13 +1044,84 @@ test('failed navigation subscription rolls back the entire mount and roster', ()
     subscribe() { throw new Error('navigation unavailable'); },
   } } };
   try {
-    assert.throws(() => apply(owner.ctx), /navigation unavailable/);
+    apply(owner.ctx);
+    assert.equal(sessions.list.listenerCount(), 0);
+    assert.equal(environmentSource(dom.document), 'readme');
+    assert.deepEqual(dom.mounted(), { environments: 1, styles: 1, active: true });
+    renderReply(dom.document, '雨');
+    flushFrames(dom);
+    assert.equal(environmentSource(dom.document), 'session');
+    owner.dispose();
     assert.deepEqual(dom.mounted(), { environments: 0, styles: 0, active: false });
     assert.deepEqual(dom.listenerSnapshot(), { resize: 0, visibility: 0, motion: 0, observers: 0 });
     assert.equal(dom.frames.size, 0);
     assert.equal(dom.document.listenerCount('scroll'), 0);
     assert.equal(sessions.list.listenerCount(), 0);
     assert.equal(dom.document[Symbol.for('dsh-matrix-skin/installation')], undefined);
+  } finally {
+    owner.dispose();
+    dom.restore();
+  }
+});
+
+test('the skin renders before sessions start and survives service replacement and late callbacks', () => {
+  const dom = installFakeDom();
+  const owner = effectContext();
+  const first = sessionsFixture('old', 'old session');
+  const second = sessionsFixture('new', 'new session');
+  const oldScope = effectContext(first.service);
+  const newScope = effectContext(second.service);
+  let dependencies;
+  let connect;
+  owner.ctx.inject = (names, callback) => { dependencies = names; connect = callback; };
+  try {
+    apply(owner.ctx);
+    flushFrames(dom);
+    assert.deepEqual(dependencies, ['sessions']);
+    const canvas = dom.document.querySelector('canvas');
+    assert.ok(canvas);
+    assert.equal(environmentSource(dom.document), 'readme');
+    connect(oldScope.ctx);
+    assert.equal(first.list.listenerCount(), 1);
+    assert.equal(environmentSource(dom.document), 'session');
+    oldScope.dispose();
+    assert.equal(first.list.listenerCount(), 0);
+    assert.equal(environmentSource(dom.document), 'readme');
+    connect(newScope.ctx);
+    assert.equal(second.list.listenerCount(), 1);
+    assert.equal(environmentSource(dom.document), 'session');
+    assert.equal(dom.document.querySelector('canvas'), canvas);
+    assert.deepEqual(dom.mounted(), { environments: 1, styles: 1, active: true });
+    owner.dispose();
+    assert.equal(second.list.listenerCount(), 0);
+    connect(oldScope.ctx);
+    assert.equal(first.list.listenerCount(), 0);
+    assert.deepEqual(dom.mounted(), { environments: 0, styles: 0, active: false });
+    assert.equal(dom.frames.size, 0);
+  } finally {
+    owner.dispose();
+    oldScope.dispose();
+    newScope.dispose();
+    dom.restore();
+  }
+});
+
+test('a host without session injection still draws rain and honors reduced motion', (t) => {
+  const dom = installFakeDom();
+  const owner = effectContext();
+  owner.ctx.inject = () => { throw new Error('service API unavailable'); };
+  t.mock.method(Math, 'random', () => .99);
+  try {
+    apply(owner.ctx);
+    const environment = dom.document.getElementById('dsh-matrix-environment');
+    flushFrames(dom);
+    assert.equal(environmentSource(dom.document), 'readme');
+    assert.ok(dom.document.querySelector('canvas').paints.length > 0);
+    dom.mediaQueries[0].matches = true;
+    dom.mediaQueries[0].dispatchEvent({ type: 'change' });
+    assert.equal(environment.hidden, true);
+    owner.dispose();
+    assert.equal(dom.frames.size, 0);
   } finally {
     owner.dispose();
     dom.restore();

@@ -1,6 +1,6 @@
 {
   "name": "dsh-matrix-skin",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Session-powered Matrix code rain for DeepSeek Harness Desktop and Web, with readable native typography and controls.",
   "homepage": "https://github.com/emeryxu1-blip/dsh-matrix-skin#readme",
   "author": "Gavin Xu",
@@ -37,17 +37,9 @@
   "repository": { "type": "git", "url": "git+https://github.com/emeryxu1-blip/dsh-matrix-skin.git" },
   "bugs": { "url": "https://github.com/emeryxu1-blip/dsh-matrix-skin/issues" },
   "license": "MIT",
+  "engines": { "dsh": ">=0.1.0-rc.6" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
-    "client": {
-      "inject": ["@deepseek-ai/dsh-client-ui-conversation"],
-      "platform": "web"
-    }
-  },
-  "peerDependencies": {
-    "@deepseek-ai/dsh-client-ui-conversation": "^0.1.0-rc.6 || ^0.1.1-rc.2 || ^0.1.5-rc.1 || ^0.2.2-rc.3 || 0.3.0-rc.5 || 0.4.0-rc.2"
-  },
-  "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-client-ui-conversation": { "optional": true }
+    "client": { "platform": "web" }
   }
 }

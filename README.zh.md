@@ -4,13 +4,13 @@
 
 > 让会话化作 Matrix 代码雨，也留出清楚阅读的空间。
 
-**DSH Matrix Skin** 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 桌面和 Web 界面带来由会话内容驱动的动态 Matrix 代码雨。**0.3.3** 新增对两个较新 DSH Web 版本的支持，修复了切换或清空会话后代码雨仍可能显示旧会话字符的问题。
+**DSH Matrix Skin** 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 桌面和 Web 界面带来由会话内容驱动的动态 Matrix 代码雨。**0.3.4** 修复了升级 DSH 后皮肤仍在插件列表里、却不再加载的问题。
 
 ![真实 DSH 界面中由会话内容驱动的动态 Matrix 代码雨](https://raw.githubusercontent.com/emeryxu1-blip/dsh-matrix-skin/v0.3.1/docs/images/matrix-rain.gif)
 
 **有 Matrix 氛围，也能认真写代码。** 独立社区插件 · MIT · 插件不含遥测
 
-[桌面安装](#安装并启用) · [截图与演示](#截图与演示) · [0.3.3 版本](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.3)
+[桌面安装](#安装并启用) · [截图与演示](#截图与演示) · [0.3.4 版本](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.4)
 
 ## 安装并启用
 
@@ -38,6 +38,15 @@ dsh web
 ```
 
 安装会自动启用皮肤。DSH Web 启动后，打开页面或强制刷新即可。仓库已经包含构建后的客户端文件，安装时不需要额外执行构建脚本。
+
+## 升级 DSH 后保留皮肤
+
+如果旧版 Matrix 在升级后消失，请在原来使用的 profile 中**更新一次**。无需先卸载、清空配置或跳过 DSH 的兼容性检查。
+
+- **桌面版**：打开 **Plugins（插件）→ Add plugin（添加插件）**，输入 `github:emeryxu1-blip/dsh-matrix-skin#v0.3.4`，按提示重启应用。
+- **Web 版**：运行 `dsh plugin --profile web add -w github:emeryxu1-blip/dsh-matrix-skin#v0.3.4`，重启 DSH Web 并刷新页面。
+
+旧版本把加载条件绑定到了特定版本的会话界面包。0.3.4 只声明最低 DSH 版本，先加载皮肤，再连接可用的会话服务。服务延迟启动或重启时，代码雨仍可使用当前页面的可见文字或内置说明文字。正常升级时请保留原有 profile，并保持插件启用。若将来 DSH 更改插件接口，仍可能需要更新 Matrix。
 
 ## 亮点
 
@@ -68,7 +77,7 @@ dsh web
 
 ## 环境要求
 
-- DeepSeek Harness Desktop `0.2.2-rc.3` 或对应版本的 Web 运行时。macOS 窗口拖动修复也已在桌面版 `0.2.2-rc.5` 上验证。
+- 最低 DSH 版本为 `0.1.0-rc.6`。早期验证环境包括 Desktop `0.2.2-rc.3` 及对应的 Web 运行时。macOS 窗口拖动修复也已在桌面版 `0.2.2-rc.5` 上验证。
 - 在 Web `0.3.0-rc.5` 和 `0.4.0-rc.2` 上也验证了插件安装、启动、代码雨和运行状态。在全新的 `0.3.0-rc.5` 环境中，即使未安装 Matrix，内置工作流预设也无法创建初始会话。Web 版建议使用 `0.4.0-rc.2`。
 - 官方桌面应用使用 `desktop` profile，浏览器版本使用 `web` profile
 
@@ -126,11 +135,11 @@ dsh --profile web --dump-config
 
 ## 更新或卸载
 
-要将桌面版的皮肤更新至 **0.3.3**，打开 **Plugins（插件）→ Add plugin（添加插件）**，输入 `github:emeryxu1-blip/dsh-matrix-skin#v0.3.3`。安装后若提示重启，请重启应用。若要卸载，请使用 **Plugins** 中的卸载操作。下面的命令适用于 Web 版。
+要将桌面版的皮肤更新至 **0.3.4**，打开 **Plugins（插件）→ Add plugin（添加插件）**，输入 `github:emeryxu1-blip/dsh-matrix-skin#v0.3.4`。安装后若提示重启，请重启应用。若要卸载，请使用 **Plugins** 中的卸载操作。下面的命令适用于 Web 版。
 
 ```bash
-# 更新
-dsh plugin --profile web update -w dsh-matrix-skin
+# 更新到 0.3.4，即使之前指定了旧版本
+dsh plugin --profile web add -w github:emeryxu1-blip/dsh-matrix-skin#v0.3.4
 
 # 卸载
 dsh plugin --profile web remove -w dsh-matrix-skin

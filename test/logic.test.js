@@ -23,8 +23,13 @@ import {
 const clientSource = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8');
 const matrixCss = clientSource.match(/const MATRIX_CSS = String\.raw`([\s\S]*?)`;\s*$/)?.[1] ?? '';
 
-test('client requests only the local sessions snapshot service', () => {
-  assert.deepEqual(inject, ['sessions']);
+test('DSH upgrades cannot be excluded by a conversation package pin or a new prerelease', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.engines.dsh, '>=0.1.0-rc.6');
+  assert.deepEqual(manifest.dsh.client, { platform: 'web' });
+  assert.deepEqual(inject, []);
+  const packages = { ...manifest.dependencies, ...manifest.peerDependencies };
+  assert.deepEqual(Object.keys(packages).filter(name => name.startsWith('@deepseek-ai/dsh')), []);
 });
 
 const cssRules = [...matrixCss.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]

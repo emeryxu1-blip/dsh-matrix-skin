@@ -4,13 +4,13 @@ English | [中文](README.zh.md)
 
 > Session-powered Matrix code rain, with room to read.
 
-**DSH Matrix Skin** brings animated, session-powered Matrix code rain to the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop and Web UI. Version **0.3.3** adds compatibility with two newer DSH Web releases and fixes cases where the rain kept showing characters from a previous conversation.
+**DSH Matrix Skin** brings animated, session-powered Matrix code rain to the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop and Web UI. Version **0.3.4** fixes a case where DSH skipped an installed skin after an app update.
 
 ![Animated session-powered Matrix code rain in the real DSH UI](https://raw.githubusercontent.com/emeryxu1-blip/dsh-matrix-skin/v0.3.1/docs/images/matrix-rain.gif)
 
 **The Matrix look, built for everyday coding.** Independent community plugin · MIT · No plugin telemetry
 
-[Install in Desktop](#install-and-enable) · [Screenshots and demo](#screenshots-and-demo) · [Version 0.3.3](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.3)
+[Install in Desktop](#install-and-enable) · [Screenshots and demo](#screenshots-and-demo) · [Version 0.3.4](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.4)
 
 ## Install and enable
 
@@ -38,6 +38,15 @@ dsh web
 ```
 
 Installation enables the skin automatically. Open or hard-refresh the DSH Web UI after it starts. The repository ships its built client artifacts, so installation does not require a post-install build.
+
+## Keeping Matrix after a DSH update
+
+If an older Matrix installation disappeared, **update it once in the affected profile**. Keep the existing profile and its settings. No uninstall or compatibility override is needed.
+
+- **Desktop** — Open **Plugins → Add plugin**, enter `github:emeryxu1-blip/dsh-matrix-skin#v0.3.4`, and restart when prompted.
+- **Web** — Run `dsh plugin --profile web add -w github:emeryxu1-blip/dsh-matrix-skin#v0.3.4`, restart DSH Web and refresh the page.
+
+Earlier versions required specific releases of the conversation UI package. Matrix 0.3.4 declares a minimum DSH version and mounts the theme independently of the session service. While the service is starting or restarting, the rain can use visible text or the bundled README. Routine DSH upgrades can reuse the enabled plugin in the same profile. A future breaking change to DSH’s plugin interface may still require a Matrix update.
 
 ## Highlights
 
@@ -68,7 +77,7 @@ These are genuine DeepSeek Harness `0.2.2-rc.3` Web UI captures on macOS, using 
 
 ## Requirements
 
-- DeepSeek Harness Desktop `0.2.2-rc.3` or the matching Web runtime. The macOS window-drag fix was also verified on Desktop `0.2.2-rc.5`.
+- Minimum DSH version `0.1.0-rc.6`. Earlier tests covered Desktop `0.2.2-rc.3` and its matching Web runtime. The macOS window-drag fix was also verified on Desktop `0.2.2-rc.5`.
 - Web `0.3.0-rc.5` and `0.4.0-rc.2` were also checked for installation, startup, rain, and plugin status. In our clean `0.3.0-rc.5` profile, the built-in workflow preset failed to create the initial session even with Matrix absent. We recommend `0.4.0-rc.2` for Web.
 - The `desktop` profile for the official app, or `web` for browser use
 
@@ -126,11 +135,11 @@ Delete the `matrix-skin` override above, restart `dsh web`, and hard-refresh. Th
 
 ## Update or uninstall
 
-To update Desktop to **0.3.3**, open **Plugins → Add plugin** and enter `github:emeryxu1-blip/dsh-matrix-skin#v0.3.3`. Install the bundle and restart if prompted. To remove it, use the uninstall action in **Plugins**. The commands below manage the Web installation.
+To update Desktop to **0.3.4**, open **Plugins → Add plugin** and enter `github:emeryxu1-blip/dsh-matrix-skin#v0.3.4`. Install the bundle and restart if prompted. To remove it, use the uninstall action in **Plugins**. The commands below manage the Web installation.
 
 ```bash
-# Update
-dsh plugin --profile web update -w dsh-matrix-skin
+# Update to 0.3.4 even if an older release was pinned
+dsh plugin --profile web add -w github:emeryxu1-blip/dsh-matrix-skin#v0.3.4
 
 # Uninstall
 dsh plugin --profile web remove -w dsh-matrix-skin

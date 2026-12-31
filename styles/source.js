@@ -1,9 +1,6 @@
-// Cordis injection names runtime services, not npm packages. The session list
-// selects one bounded initial snapshot; live rain text then comes from the DSH
-// content that is already rendered in the page.
-// The conversation package orders this service in both legacy DSH runtime and
-// the Session Controller used by Web and Desktop. Do not load another runtime.
-export const inject = ['sessions'];
+// Always mount the theme. Only the initial snapshot needs the optional
+// sessions service. The renderer also works with visible text or bundled text.
+export const inject = [];
 
 const STYLE_ID = 'dsh-matrix-skin/styles';
 const ROW_SELECTOR = '[data-variant="think"]';
@@ -803,7 +800,7 @@ export function bindSessionRoster(ctx, onSources) {
     const stop = () => {
       if (!active) return;
       active = false;
-      unsubscribe?.();
+      if (typeof unsubscribe === 'function') unsubscribe();
     };
     const handleInitialWindow = () => {
       if (!active || session !== currentSession) return;
@@ -822,7 +819,7 @@ export function bindSessionRoster(ctx, onSources) {
       stop();
       stopInitialSession = () => {};
     };
-    if (!active) unsubscribe?.();
+    if (!active && typeof unsubscribe === 'function') unsubscribe();
     else handleInitialWindow();
   };
   const publishSelection = () => {
@@ -874,8 +871,8 @@ export function bindSessionRoster(ctx, onSources) {
   let stopList;
   let stopSelection;
   const stop = () => {
-    stopSelection?.();
-    stopList?.();
+    if (typeof stopSelection === 'function') stopSelection();
+    if (typeof stopList === 'function') stopList();
     stopInitialSession();
     hasPublished = false;
     currentId = undefined;
@@ -895,6 +892,45 @@ export function bindSessionRoster(ctx, onSources) {
 }
 
 export const bindSessionFeed = bindSessionRoster;
+
+// Keep Cordis service restarts separate from the canvas lifetime. A child
+// scope can wait for sessions without holding the whole skin in Pending.
+function watchSessionService(ctx, onSources) {
+  let closed = false;
+  let detach;
+  const connect = (scope) => {
+    if (closed) return;
+    detach?.();
+    let unsubscribe;
+    const disconnect = () => {
+      if (detach !== disconnect) return;
+      detach = undefined;
+      unsubscribe?.();
+      if (!closed) onSources({ blank: false });
+    };
+    detach = disconnect;
+    try {
+      unsubscribe = bindSessionRoster(scope, (sources, options) => {
+        if (detach === disconnect) onSources(sources, options);
+      });
+      if (scope !== ctx) scope.effect(() => disconnect, 'dsh-matrix-skin: session feed');
+    } catch {
+      // A changed navigation or snapshot API must not remove the theme.
+      disconnect();
+    }
+  };
+  try {
+    if (typeof ctx.inject === 'function') ctx.inject(['sessions'], connect);
+    else connect(ctx);
+  } catch {
+    // Even service registration can be unavailable on another host version.
+    detach?.();
+  }
+  return () => {
+    closed = true;
+    detach?.();
+  };
+}
 
 function nodeTouchesMatrixSource(node, includeDescendants = false) {
   const element = node?.nodeType === 1 ? node : node?.parentElement;
@@ -990,7 +1026,7 @@ export function apply(ctx) {
       cleanupMount = () => {};
     };
     try {
-      stopSessionRoster = bindSessionRoster(ctx, (sources, options) => {
+      stopSessionRoster = watchSessionService(ctx, (sources, options) => {
         if (!options?.initialWindow) {
           // Navigation can arrive before DSH replaces the old conversation DOM.
           cancelAnimationFrame(runtime.displayedFeedFrame);
