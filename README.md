@@ -4,13 +4,13 @@ English | [中文](README.zh.md)
 
 > Session-powered Matrix code rain, with room to read.
 
-**DSH Matrix Skin** brings animated, session-powered Matrix code rain to the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop and Web UI. Version **0.3.2** fixes window dragging in the macOS Desktop app. Click and drag an empty part of the title bar to move the window.
+**DSH Matrix Skin** brings animated, session-powered Matrix code rain to the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop and Web UI. Version **0.3.3** adds compatibility with two newer DSH Web releases and fixes cases where the rain kept showing characters from a previous conversation.
 
 ![Animated session-powered Matrix code rain in the real DSH UI](https://raw.githubusercontent.com/emeryxu1-blip/dsh-matrix-skin/v0.3.1/docs/images/matrix-rain.gif)
 
 **The Matrix look, built for everyday coding.** Independent community plugin · MIT · No plugin telemetry
 
-[Install in Desktop](#install-and-enable) · [Screenshots and demo](#screenshots-and-demo) · [Version 0.3.2](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.2)
+[Install in Desktop](#install-and-enable) · [Screenshots and demo](#screenshots-and-demo) · [Version 0.3.3](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.3)
 
 ## Install and enable
 
@@ -69,6 +69,7 @@ These are genuine DeepSeek Harness `0.2.2-rc.3` Web UI captures on macOS, using 
 ## Requirements
 
 - DeepSeek Harness Desktop `0.2.2-rc.3` or the matching Web runtime. The macOS window-drag fix was also verified on Desktop `0.2.2-rc.5`.
+- Web `0.3.0-rc.5` and `0.4.0-rc.2` were also checked for installation, startup, rain, and plugin status. In our clean `0.3.0-rc.5` profile, the built-in workflow preset failed to create the initial session even with Matrix absent. We recommend `0.4.0-rc.2` for Web.
 - The `desktop` profile for the official app, or `web` for browser use
 
 Matrix Skin supports the Desktop Session Controller and its separate navigation store, the current CSS-module class format, and native message-bubble markers. The legacy `0.1.0-rc.6`, `0.1.1-rc.2`, and `0.1.5-rc.1` Web contracts remain supported. It borrows the selected session without retaining it or opening history, and never installs an obsolete client runtime.
@@ -125,7 +126,7 @@ Delete the `matrix-skin` override above, restart `dsh web`, and hard-refresh. Th
 
 ## Update or uninstall
 
-To update Desktop to **0.3.2**, open **Plugins → Add plugin** and enter `github:emeryxu1-blip/dsh-matrix-skin#v0.3.2`. Install the bundle and restart if prompted. To remove it, use the uninstall action in **Plugins**. The commands below manage the Web installation.
+To update Desktop to **0.3.3**, open **Plugins → Add plugin** and enter `github:emeryxu1-blip/dsh-matrix-skin#v0.3.3`. Install the bundle and restart if prompted. To remove it, use the uninstall action in **Plugins**. The commands below manage the Web installation.
 
 ```bash
 # Update
@@ -162,6 +163,8 @@ The regression tests check contrast for the skin’s declared text/surface color
 On session selection, the plugin takes one bounded in-memory snapshot of the newest records; if that window is still loading, its temporary listener detaches as soon as the initial window opens. Live rain updates then read only capped text tails from the newest rendered DSH elements (at most 1,200 characters across 64 text nodes per element and two elements per category). It does not subscribe to or rescan the full streaming session history. The derived rain buffer remains in memory only.
 
 The plugin has no network client, telemetry, storage, credential access, or model-request interception.
+
+The rain can show characters from the selected conversation. Use a demo session with fictional text for screenshots, recordings, and screen sharing.
 
 DSH Matrix Skin is an independent community plugin and is not an official DeepSeek product.
 

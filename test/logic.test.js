@@ -290,6 +290,15 @@ test('newest channel entries lead the corpus and column cursors rebase into the 
   assert.ok(columns.every(({ sourceOffset }) => sourceOffset === 0));
 });
 
+test('a repeated prompt stays latest and appears only once after normalization', () => {
+  const user = Object.freeze(['ping', 'pong', 'retry', '  ping\r\n']);
+  assert.equal(composeMatrixText({ user }), [
+    '// USER · LATEST\nping',
+    '// USER · RECENT\nretry',
+    'pong',
+  ].join('\n\n'));
+});
+
 test('session roster takes one bounded snapshot per selection without subscribing to its stream', () => {
   const observable = (initial) => {
     let value = initial;
@@ -505,6 +514,15 @@ test('matrix normalization removes controls while grapheme splitting preserves c
   assert.equal(normalizeMatrixText('alpha\r\n\u202ebeta\u0000'), 'alpha\nbeta');
   const graphemes = splitMatrixGraphemes('A👩‍💻é');
   assert.deepEqual(graphemes, ['A', '👩‍💻', 'é']);
+});
+
+test('normalization strips line-end padding while preserving long internal whitespace', () => {
+  const padding = ' \t'.repeat(MATRIX_SOURCE_LIMITS.snapshotCodeUnitsPerValue / 2);
+  assert.equal(normalizeMatrixText(padding), '');
+  assert.equal(
+    normalizeMatrixText(`a${padding}b${padding}\r\n\tc \t\n\t \nd`),
+    `a${padding}b\n\tc\n\nd`,
+  );
 });
 
 test('snapshot extraction never reaches old records and caps every retained category', () => {

@@ -124,7 +124,8 @@ export function normalizeMatrixText(value) {
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/\r\n?/g, '\n')
-    .replace(/[ \t]+\n/g, '\n')
+    // Match only at the start of a whitespace run to avoid retrying every suffix.
+    .replace(/(?<![ \t])[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -197,15 +198,17 @@ function headMatrixText(value, limit) {
 }
 
 function uniqueMatrixText(values) {
+  if (!Array.isArray(values)) return [];
   const seen = new Set();
   const normalized = [];
-  for (const value of Array.isArray(values) ? values : []) {
-    const text = normalizeMatrixText(value);
+  // Retain the newest occurrence, then restore chronological order.
+  for (let index = values.length - 1; index >= 0; index -= 1) {
+    const text = normalizeMatrixText(values[index]);
     if (!text || text === '(tool call only)' || seen.has(text)) continue;
     seen.add(text);
     normalized.push(text);
   }
-  return normalized;
+  return normalized.reverse();
 }
 
 export function composeMatrixText(sources = {}, fallback = OFFICIAL_DSH_README_FALLBACK) {
@@ -358,7 +361,7 @@ function skipMatrixTextSubtree(node) {
   if (node?.nodeType !== 1) return false;
   if (MATRIX_TEXT_SKIP_TAGS.has(node.tagName)) return true;
   if (node.id === ENVIRONMENT_ID) return true;
-  return node.getAttribute?.('aria-hidden') === 'true';
+  return node.hasAttribute?.('hidden') || node.getAttribute?.('aria-hidden') === 'true';
 }
 
 export function matrixTextWindow(
@@ -370,7 +373,7 @@ export function matrixTextWindow(
   const maxCharacters = Math.max(0, Math.floor(characterLimit));
   const maxNodes = Math.max(0, Math.floor(nodeLimit));
   const maxVisited = Math.max(0, Math.floor(visitedLimit));
-  if (!root || !maxCharacters || !maxNodes || !maxVisited) return '';
+  if (!root || skipMatrixTextSubtree(root) || !maxCharacters || !maxNodes || !maxVisited) return '';
   const chunks = [];
   let characters = 0;
   let textNodes = 0;
@@ -436,7 +439,7 @@ function matrixSourceRootsFromDom(scope) {
 
 export function matrixSourcesFromDom(root, blank = false) {
   const sources = { thinking: [], reasoning: [], assistant: [], user: [], blank };
-  if (!root) return sources;
+  if (!root || skipMatrixTextSubtree(root)) return sources;
   const roots = matrixSourceRootsFromDom(root);
   for (const [category, matches] of Object.entries(roots)) {
     for (const match of matches) {
@@ -594,6 +597,7 @@ function installEnvironment() {
   let renderColumns = [];
   let feedText = '';
   let feedGlyphs = [];
+  let usingDisplayedText = false;
   let decorative = false;
   let protectedRects = [];
   let protectionDirty = true;
@@ -613,18 +617,26 @@ function installEnvironment() {
     rebaseMatrixColumns(columns, feedGlyphs.length);
     return true;
   };
-  const setSources = (sources = {}) => {
-    const text = composeMatrixText(sources);
+  const setSources = (sources = {}, { initialWindow = false } = {}) => {
+    // A delayed snapshot must not replace the live reply already on screen.
+    if (initialWindow && usingDisplayedText) return;
+    usingDisplayedText = false;
+    const text = composeMatrixText({ ...sources, blank: false });
     // A modern Session snapshot need not contain rendered conversation text.
     // Keep rain alive with product-authored text while that surface is absent.
-    updateFeed(text || composeMatrixText({ blank: true }));
-    const hasSessionText = ['thinking', 'reasoning', 'assistant', 'user']
-      .some((key) => uniqueMatrixText(sources[key]).length > 0);
-    environment.dataset.matrixSource = hasSessionText ? 'session' : 'readme';
+    if (updateFeed(text || composeMatrixText({ blank: true })) && decorative) {
+      context.clearRect(0, 0, width, height);
+    }
+    environment.dataset.matrixSource = text ? 'session' : 'readme';
   };
   const setDisplayedSources = (sources = {}) => {
     const text = composeMatrixText({ ...sources, blank: false });
-    if (!text) return;
+    if (!text) {
+      // Preserve snapshot-only startup, but drop removed or hidden DOM text.
+      if (usingDisplayedText) setSources();
+      return;
+    }
+    usingDisplayedText = true;
     updateFeed(text);
     environment.dataset.matrixSource = 'session';
   };
@@ -798,7 +810,7 @@ export function bindSessionRoster(ctx, onSources) {
       try {
         const nextSnapshot = session.getSnapshot();
         if (nextSnapshot?.openState === 'cold' || nextSnapshot?.openState === 'loading') return;
-        onSources(matrixSourcesFromSnapshot(nextSnapshot));
+        onSources(matrixSourcesFromSnapshot(nextSnapshot), { initialWindow: true });
         stop();
       } catch {
         publishIdle();
@@ -859,11 +871,9 @@ export function bindSessionRoster(ctx, onSources) {
     }
   };
 
-  const stopList = sessions.list.subscribe(publishSelection);
-  const stopSelection = selection?.subscribe(publishSelection);
-  // Re-read after subscribing so a synchronous navigation update cannot be lost.
-  publishSelection();
-  return () => {
+  let stopList;
+  let stopSelection;
+  const stop = () => {
     stopSelection?.();
     stopList?.();
     stopInitialSession();
@@ -872,6 +882,16 @@ export function bindSessionRoster(ctx, onSources) {
     currentSession = undefined;
     currentBlank = undefined;
   };
+  try {
+    stopList = sessions.list.subscribe(publishSelection);
+    stopSelection = selection?.subscribe(publishSelection);
+    // Re-read after subscribing so a synchronous navigation update cannot be lost.
+    publishSelection();
+    return stop;
+  } catch (error) {
+    stop();
+    throw error;
+  }
 }
 
 export const bindSessionFeed = bindSessionRoster;
@@ -906,23 +926,22 @@ export function apply(ctx) {
     if (disposed || !document.body) return;
     const removeStyles = installStyles();
     const environment = installEnvironment();
-    const stopSessionRoster = bindSessionRoster(ctx, environment?.setSources ?? (() => {}));
+    let stopSessionRoster;
     const runtime = {
       displayedFeedFrame: 0,
       surfaceFrame: 0,
-      displayedSourceRoot: document.querySelector?.('[data-conversation-scroll]') ?? document,
+      displayedSourceRoot: null,
     };
     const scheduleDisplayedFeed = () => {
       if (runtime.displayedFeedFrame || !environment?.setDisplayedSources) return;
       runtime.displayedFeedFrame = requestAnimationFrame(() => {
         runtime.displayedFeedFrame = 0;
-        if (
-          runtime.displayedSourceRoot === document
-          || !runtime.displayedSourceRoot.isConnected
-        ) {
-          runtime.displayedSourceRoot = document.querySelector?.('[data-conversation-scroll]') ?? document;
+        const hidden = '[hidden], [aria-hidden="true"]';
+        if (!runtime.displayedSourceRoot?.isConnected || runtime.displayedSourceRoot.closest(hidden)) {
+          runtime.displayedSourceRoot = Array.from(document.querySelectorAll('[data-conversation-scroll]'))
+            .find((root) => !root.closest(hidden));
         }
-        environment.setDisplayedSources(matrixSourcesFromDom(runtime.displayedSourceRoot));
+        environment.setDisplayedSources(matrixSourcesFromDom(runtime.displayedSourceRoot ?? document.body));
       });
     };
     const scheduleSurface = () => {
@@ -941,34 +960,59 @@ export function apply(ctx) {
         const removed = [...(mutation.removedNodes ?? [])];
         if (mutation.type === 'childList' && [...added, ...removed].every((node) => node === environment?.element)) continue;
         scheduleSurface();
-        let refreshDisplayedFeed = nodeTouchesMatrixSource(mutation.target);
+        const visibilityChanged = mutation.attributeName === 'hidden' || mutation.attributeName === 'aria-hidden';
+        // A removed markdown node loses the ancestor needed by its selector.
+        const root = runtime.displayedSourceRoot;
+        const removedFromConversation = removed.length > 0 && root
+          && (!root.isConnected || root.contains(mutation.target));
+        let refreshDisplayedFeed = removedFromConversation
+          || (visibilityChanged && root && mutation.target.contains?.(root))
+          || nodeTouchesMatrixSource(mutation.target, visibilityChanged);
         for (const node of [...added, ...removed]) {
           if (!refreshDisplayedFeed && nodeTouchesMatrixSource(node, true)) refreshDisplayedFeed = true;
         }
         if (refreshDisplayedFeed) scheduleDisplayedFeed();
       }
     });
-    observer.observe(document.body, {
-      childList: true, subtree: true, characterData: true, attributes: true,
-      attributeFilter: ['aria-expanded', 'data-state', 'data-phase', 'role', 'aria-modal', 'hidden', 'data-rightbar-collapsed', 'data-sidebar-collapsed', 'data-ds-dark-theme', 'data-trigger-menu'],
-    });
     const activeClassObserver = new MutationObserver(() => {
       if (!document.body.classList.contains(ACTIVE_CLASS)) {
         document.body.classList.add(ACTIVE_CLASS);
       }
     });
-    activeClassObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    scheduleDisplayedFeed();
     cleanupMount = () => {
       observer.disconnect();
       activeClassObserver.disconnect();
       cancelAnimationFrame(runtime.surfaceFrame);
       cancelAnimationFrame(runtime.displayedFeedFrame);
-      stopSessionRoster();
+      stopSessionRoster?.();
       environment?.cleanup();
       removeStyles?.();
       cleanupMount = () => {};
     };
+    try {
+      stopSessionRoster = bindSessionRoster(ctx, (sources, options) => {
+        if (!options?.initialWindow) {
+          // Navigation can arrive before DSH replaces the old conversation DOM.
+          cancelAnimationFrame(runtime.displayedFeedFrame);
+          runtime.displayedFeedFrame = 0;
+          runtime.displayedSourceRoot = null;
+        }
+        environment?.setSources(sources, options);
+      });
+      observer.observe(document.body, {
+        childList: true, subtree: true, characterData: true, attributes: true,
+        attributeFilter: [
+          'aria-expanded', 'aria-hidden', 'data-state', 'data-phase', 'role', 'aria-modal',
+          'hidden', 'data-slot', 'data-rightbar-collapsed', 'data-sidebar-collapsed',
+          'data-ds-dark-theme', 'data-trigger-menu',
+        ],
+      });
+      activeClassObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      scheduleDisplayedFeed();
+    } catch (error) {
+      dispose();
+      throw error;
+    }
   };
   const dispose = () => {
     if (disposed) return;

@@ -220,6 +220,8 @@ class FakeElement extends FakeEventTarget {
       if (part === '[data-variant="think"]') {
         return this.attributes.get('data-variant') === 'think';
       }
+      if (part === '[hidden]') return this.attributes.has('hidden');
+      if (part === '[aria-hidden="true"]') return this.attributes.get('aria-hidden') === 'true';
       if (part === '[class*="thinkBody"]') return this.className.includes('thinkBody');
       if (part === '[data-conversation-scroll]') {
         return this.attributes.has('data-conversation-scroll');
@@ -920,8 +922,140 @@ function flushFrames(dom, time = 100) {
 
 function notifyNativeMutation(target, attributeName = 'data-phase') {
   const observer = FakeMutationObserver.instances.find(({ active, options }) => active && options?.subtree && options?.attributes);
+  assert.ok(observer.options.attributeFilter.includes(attributeName));
   observer.callback([{ type: 'attributes', target, attributeName, addedNodes: [], removedNodes: [] }]);
 }
+
+function renderReply(document, glyph) {
+  const pane = document.body.appendChild(document.createElement('section'));
+  const scroll = pane.appendChild(document.createElement('main'));
+  scroll.setAttribute('data-conversation-scroll', '');
+  const step = scroll.appendChild(document.createElement('article'));
+  step.setAttribute('data-chat-flow-kind', 'assistant-step');
+  const markdown = step.appendChild(document.createElement('div'));
+  markdown.className = 'AbCd_markdown';
+  markdown.appendChild(document.createTextNode(glyph.repeat(260)));
+  return { pane, scroll, step, markdown };
+}
+
+test('removing just the rendered markdown clears the last reply from the rain', (t) => {
+  const dom = installFakeDom();
+  const owner = effectContext(sessionsFixture('a', '').service);
+  t.mock.method(Math, 'random', () => .99);
+  try {
+    const { step, markdown } = renderReply(dom.document, '私');
+    apply(owner.ctx);
+    const canvas = dom.document.querySelector('canvas');
+    flushFrames(dom, 100);
+    flushFrames(dom, 200);
+    assert.ok(canvas.paints.some(([glyph]) => glyph === '私'));
+    markdown.remove();
+    const observer = FakeMutationObserver.instances.find(({ options }) => options?.childList);
+    observer.callback([{ type: 'childList', target: step, removedNodes: [markdown] }]);
+    flushFrames(dom, 300);
+    assert.equal(environmentSource(dom.document), 'readme');
+    canvas.paints.length = 0;
+    flushFrames(dom, 400);
+    assert.ok(canvas.paints.length > 0);
+    assert.ok(canvas.paints.every(([glyph]) => glyph !== '私'));
+  } finally {
+    owner.dispose();
+    dom.restore();
+  }
+});
+
+test('hidden conversations and hidden text cannot supply live rain', (t) => {
+  const dom = installFakeDom();
+  const owner = effectContext(sessionsFixture('a', '').service);
+  t.mock.method(Math, 'random', () => .99);
+  try {
+    const first = renderReply(dom.document, '私');
+    const second = renderReply(dom.document, '好');
+    second.pane.setAttribute('hidden', '');
+    apply(owner.ctx);
+    const canvas = dom.document.querySelector('canvas');
+    flushFrames(dom);
+    flushFrames(dom, 200);
+    assert.ok(canvas.paints.some(([glyph]) => glyph === '私'));
+    first.pane.setAttribute('aria-hidden', 'true');
+    second.pane.removeAttribute('hidden');
+    notifyNativeMutation(first.pane, 'aria-hidden');
+    notifyNativeMutation(second.pane, 'hidden');
+    flushFrames(dom, 300);
+    canvas.paints.length = 0;
+    flushFrames(dom, 400);
+    assert.ok(canvas.paints.some(([glyph]) => glyph === '好'));
+    assert.ok(canvas.paints.every(([glyph]) => glyph !== '私'));
+    second.markdown.setAttribute('hidden', '');
+    notifyNativeMutation(second.markdown, 'hidden');
+    flushFrames(dom, 500);
+    assert.equal(environmentSource(dom.document), 'readme');
+  } finally {
+    owner.dispose();
+    dom.restore();
+  }
+});
+
+test('a pending frame from the previous selection cannot restore its text', () => {
+  const dom = installFakeDom();
+  const sessions = sessionsFixture('first', '');
+  const owner = effectContext(sessions.service);
+  try {
+    const { pane } = renderReply(dom.document, '私');
+    apply(owner.ctx);
+    sessions.list.emit({ current: 'second', ids: ['first', 'second'], phase: 'ready' });
+    flushFrames(dom);
+    assert.equal(environmentSource(dom.document), 'readme');
+    pane.remove();
+    const { markdown } = renderReply(dom.document, '好');
+    notifyNativeMutation(markdown, 'data-phase');
+    flushFrames(dom, 200);
+    assert.equal(environmentSource(dom.document), 'session');
+  } finally {
+    owner.dispose();
+    dom.restore();
+  }
+});
+
+test('a late empty initial window preserves a reply already rendered for this session', () => {
+  const dom = installFakeDom();
+  const session = observable({ openState: 'loading' });
+  const owner = effectContext({ list: observable({ current: 'a' }).store, binding: () => ({ session: session.store }) });
+  try {
+    renderReply(dom.document, '好');
+    apply(owner.ctx);
+    flushFrames(dom);
+    assert.equal(environmentSource(dom.document), 'session');
+    session.emit({ openState: 'open' });
+    assert.equal(session.listenerCount(), 0);
+    assert.equal(environmentSource(dom.document), 'session');
+  } finally {
+    owner.dispose();
+    dom.restore();
+  }
+});
+
+test('failed navigation subscription rolls back the entire mount and roster', () => {
+  const dom = installFakeDom();
+  const sessions = sessionsFixture('a', 'initial');
+  const owner = effectContext(sessions.service);
+  owner.ctx.uiSession = { adapter: { current: {
+    getSnapshot: () => ({ key: 'a' }),
+    subscribe() { throw new Error('navigation unavailable'); },
+  } } };
+  try {
+    assert.throws(() => apply(owner.ctx), /navigation unavailable/);
+    assert.deepEqual(dom.mounted(), { environments: 0, styles: 0, active: false });
+    assert.deepEqual(dom.listenerSnapshot(), { resize: 0, visibility: 0, motion: 0, observers: 0 });
+    assert.equal(dom.frames.size, 0);
+    assert.equal(dom.document.listenerCount('scroll'), 0);
+    assert.equal(sessions.list.listenerCount(), 0);
+    assert.equal(dom.document[Symbol.for('dsh-matrix-skin/installation')], undefined);
+  } finally {
+    owner.dispose();
+    dom.restore();
+  }
+});
 
 test('viewport rain keeps running through active conversations, drafts, menus, dialogs, and sidebars', () => {
   const dom = installFakeDom();

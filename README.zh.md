@@ -4,13 +4,13 @@
 
 > 让会话化作 Matrix 代码雨，也留出清楚阅读的空间。
 
-**DSH Matrix Skin** 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 桌面和 Web 界面带来由会话内容驱动的动态 Matrix 代码雨。**0.3.2** 修复了 macOS 桌面版窗口无法拖动的问题。按住标题栏的空白处并拖动鼠标，即可移动窗口。
+**DSH Matrix Skin** 为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 桌面和 Web 界面带来由会话内容驱动的动态 Matrix 代码雨。**0.3.3** 新增对两个较新 DSH Web 版本的支持，修复了切换或清空会话后代码雨仍可能显示旧会话字符的问题。
 
 ![真实 DSH 界面中由会话内容驱动的动态 Matrix 代码雨](https://raw.githubusercontent.com/emeryxu1-blip/dsh-matrix-skin/v0.3.1/docs/images/matrix-rain.gif)
 
 **有 Matrix 氛围，也能认真写代码。** 独立社区插件 · MIT · 插件不含遥测
 
-[桌面安装](#安装并启用) · [截图与演示](#截图与演示) · [0.3.2 版本](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.2)
+[桌面安装](#安装并启用) · [截图与演示](#截图与演示) · [0.3.3 版本](https://github.com/emeryxu1-blip/dsh-matrix-skin/releases/tag/v0.3.3)
 
 ## 安装并启用
 
@@ -69,6 +69,7 @@ dsh web
 ## 环境要求
 
 - DeepSeek Harness Desktop `0.2.2-rc.3` 或对应版本的 Web 运行时。macOS 窗口拖动修复也已在桌面版 `0.2.2-rc.5` 上验证。
+- 在 Web `0.3.0-rc.5` 和 `0.4.0-rc.2` 上也验证了插件安装、启动、代码雨和运行状态。在全新的 `0.3.0-rc.5` 环境中，即使未安装 Matrix，内置工作流预设也无法创建初始会话。Web 版建议使用 `0.4.0-rc.2`。
 - 官方桌面应用使用 `desktop` profile，浏览器版本使用 `web` profile
 
 Matrix Skin 支持桌面版 Session Controller、独立的导航状态、当前 CSS Modules 类名格式和原生消息气泡标记，同时保留旧版 `0.1.0-rc.6`、`0.1.1-rc.2`、`0.1.5-rc.1` 的 Web 合约兼容性。插件只借用当前会话，不额外保留会话或打开历史，也不会安装已废弃的 client runtime。
@@ -125,7 +126,7 @@ dsh --profile web --dump-config
 
 ## 更新或卸载
 
-要将桌面版的皮肤更新至 **0.3.2**，打开 **Plugins（插件）→ Add plugin（添加插件）**，输入 `github:emeryxu1-blip/dsh-matrix-skin#v0.3.2`。安装后若提示重启，请重启应用。若要卸载，请使用 **Plugins** 中的卸载操作。下面的命令适用于 Web 版。
+要将桌面版的皮肤更新至 **0.3.3**，打开 **Plugins（插件）→ Add plugin（添加插件）**，输入 `github:emeryxu1-blip/dsh-matrix-skin#v0.3.3`。安装后若提示重启，请重启应用。若要卸载，请使用 **Plugins** 中的卸载操作。下面的命令适用于 Web 版。
 
 ```bash
 # 更新
@@ -162,6 +163,8 @@ dsh plugin --profile web add -w "$PWD"
 选择会话时，插件只读取一次最新记录的有界内存快照；如果初始窗口仍在加载，临时监听会在窗口打开后立即解除。后续代码雨只读取 DSH 最新已渲染元素中有上限的文本尾部（每个元素最多 1,200 个字符、64 个文本节点，每类最多两个元素），不会订阅或反复扫描完整的流式会话历史。派生的代码雨字符缓冲区只保留在内存中。
 
 插件没有网络 client、遥测、持久化存储、凭据访问或模型请求拦截逻辑。
+
+代码雨可能显示当前会话中的字符。截图、录屏或共享屏幕时，建议使用只含虚构内容的演示会话。
 
 DSH Matrix Skin 是独立的社区插件，并非 DeepSeek 官方产品。
 
